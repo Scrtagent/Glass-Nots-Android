@@ -76,3 +76,5 @@ gitch.txt
 appsettings.*.local.json
 *.env
 secrets.json
+Directory.Build.props
+ks.txt
