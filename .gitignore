@@ -1,0 +1,78 @@
+# ---- .NET / MAUI derleme çıktıları ----
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+[Bb]uild[Bb]ackup/
+TestResults/
+*.visualstate
+TempPE/
+*.dll
+*.exe
+*.pdb
+
+# ---- Visual Studio ----
+.vs/
+*.suo
+*.user
+*.userosscache
+*.userprefs
+*.sln.docstates
+*.cache
+*.dgml
+
+# ---- Rider / VS Code ----
+.idea/
+.vscode/*
+!.vscode/launch.json
+!.vscode/tasks.json
+*.DotSettings.user
+
+# ---- NuGet ----
+*.nupkg
+*.snupkg
+**/packages/*
+!**/packages/build/
+project.lock.json
+project.fragment.lock.json
+nuget.exe
+
+# ---- Android imzalama & gizli anahtarlar (ASLA depoya girmemeli) ----
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.-mobileprovision
+*.mobileprovision
+Resource.Designer.cs
+Resources/Resource.designer.cs
+AndroidManifest.backup
+
+# ---- iOS / macOS ----
+.DS_Store
+*.DS_Store
+
+# ---- Geçici / araç dosyaları ----
+*.log
+*.tmp
+*.bak
+_*.txt
+build.err
+backup_done.txt
+gitstat.txt
+gitremote.txt
+gitlog.txt
+gitfiles.txt
+gitch.txt
+
+# ---- Yerel ayarlar / sırlar ----
+appsettings.*.local.json
+*.env
+secrets.json

@@ -1,0 +1,426 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:NotsAndroid"
+             x:Class="NotsAndroid.MainPage"
+             Shell.NavBarIsVisible="False">
+<!-- Apple & Samsung Notes tarzı Liquid Glass: tam ekran kağıt, yüzen cam katmanlar -->
+
+    <ContentPage.Resources>
+        <!-- Temel cam: tema dolgusu + ince degradeli kenar + yuvarlatılmış köşe -->
+        <Style x:Key="Cam" TargetType="Border">
+            <Setter Property="BackgroundColor" Value="{DynamicResource CamDolgu}" />
+            <Setter Property="StrokeThickness" Value="1.3" />
+            <Setter Property="StrokeShape" Value="{DynamicResource CamSekil}" />
+            <Setter Property="Padding" Value="14" />
+            <Setter Property="Stroke">
+                <Setter.Value>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#B0FFFFFF" Offset="0.0" />
+                        <GradientStop Color="#15FFFFFF" Offset="0.5" />
+                        <GradientStop Color="#70FFFFFF" Offset="1.0" />
+                    </LinearGradientBrush>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <!-- Yuvarlak cam ikon düğmesi -->
+        <Style x:Key="CamIkon" TargetType="Border" BasedOn="{StaticResource Cam}">
+            <Setter Property="Padding" Value="8" />
+        </Style>
+        <!-- Cam hap (pilül) düğme -->
+        <Style x:Key="CamHap" TargetType="Border" BasedOn="{StaticResource Cam}">
+            <Setter Property="Padding" Value="12,7" />
+        </Style>
+        <!-- Yuvarlak Liquid Glass düğme (ibisPaint X stüdyo üst barı) -->
+        <Style x:Key="CamYuvarlak" TargetType="Border" BasedOn="{StaticResource Cam}">
+            <Setter Property="Padding" Value="12,9" />
+            <Setter Property="StrokeShape" Value="RoundRectangle 22" />
+        </Style>
+        <Style x:Key="Yazi" TargetType="Label">
+            <Setter Property="TextColor" Value="White" />
+            <Setter Property="FontFamily" Value="{DynamicResource YaziTipi}" />
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontAttributes" Value="Bold" />
+            <Setter Property="HorizontalTextAlignment" Value="Center" />
+        </Style>
+    </ContentPage.Resources>
+
+    <Grid x:Name="Kok">
+        <Image x:Name="ArkaResim" Aspect="AspectFill" />
+        <BoxView x:Name="Karartma" Color="Black" Opacity="0" />
+
+        <Ellipse x:Name="Daire1" Fill="#4000D2FF" WidthRequest="260" HeightRequest="260"
+                 HorizontalOptions="Start" VerticalOptions="Start" Margin="-60,-60,0,0" />
+        <Ellipse x:Name="Daire2" Fill="#35FF007F" WidthRequest="280" HeightRequest="280"
+                 HorizontalOptions="End" VerticalOptions="End" Margin="0,0,-70,-50" />
+
+        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="0" SafeAreaEdges="All">
+            <!-- ==== Yüzen cam üst bar: geri + büyük başlık | klasör hapsi, sabitle, kilitle, paylaş, kaydet ==== -->
+            <Border x:Name="UstBar" Grid.Row="0" Style="{StaticResource Cam}" Padding="10,8" Margin="16,12,16,4">
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="6">
+
+                    <Border x:Name="GeriDugmesi" Grid.Column="0" Style="{StaticResource CamIkon}"
+                            IsVisible="False" VerticalOptions="Center">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="Geri_Tapped" />
+                        </Border.GestureRecognizers>
+                        <Label Text="&#x276E;" FontSize="15" TextColor="{DynamicResource YaziRengi}"
+                               HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+                    </Border>
+
+                    <!-- Modern büyük başlık (Apple Notes tarzı) -->
+                    <Label x:Name="SayfaBasligi" Grid.Column="1" Text="Notlar" FontSize="27"
+                           FontAttributes="Bold" TextColor="{DynamicResource YaziRengi}"
+                           FontFamily="{DynamicResource YaziTipi}" VerticalOptions="Center"
+                           VerticalTextAlignment="Center" MaxLines="1" LineBreakMode="TailTruncation" />
+
+                    <Border x:Name="KlasorHapi" Grid.Column="2" Style="{StaticResource CamHap}"
+                            Padding="12,6" MaximumWidthRequest="150" VerticalOptions="Center">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="KlasorHapi_Tapped" />
+                        </Border.GestureRecognizers>
+                        <Label x:Name="KlasorHapYazi" Text="&#x1F4C1; Tümü" FontSize="13" MaxLines="1" LineBreakMode="TailTruncation"
+                               TextColor="{DynamicResource YaziRengi}" FontFamily="{DynamicResource YaziTipi}"
+                               VerticalTextAlignment="Center" />
+                    </Border>
+
+                    <!-- Yalnızca editör açıkken görünen sağ düğme grubu -->
+                    <HorizontalStackLayout x:Name="EditorDugmeleri" Grid.Column="3" Spacing="5"
+                                           IsVisible="False" VerticalOptions="Center">
+                        <!-- Mod geçişi: Metin Notu (Canva) ⇄ Çizim Stüdyosu (ibisPaint X) -->
+                        <Border x:Name="CizimModuDugmesi" Style="{StaticResource CamIkon}">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="ModCizim_Tapped" />
+                            </Border.GestureRecognizers>
+                            <Label Text="&#x1F58C;" FontSize="15" HorizontalTextAlignment="Center"
+                                   VerticalTextAlignment="Center" />
+                        </Border>
+
+                        <Border x:Name="SabitleDugmesi" Style="{StaticResource CamIkon}" Opacity="0.5">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="Sabitle_Tapped" />
+                            </Border.GestureRecognizers>
+                            <Label Text="&#x1F4CC;" FontSize="15" HorizontalTextAlignment="Center"
+                                   VerticalTextAlignment="Center" />
+                        </Border>
+
+                        <Border x:Name="KilitleDugmesi" Style="{StaticResource CamIkon}" Opacity="0.5">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="Kilitle_Tapped" />
+                            </Border.GestureRecognizers>
+                            <Label x:Name="KilitIkon" Text="&#x1F513;" FontSize="15"
+                                   HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+                        </Border>
+
+                        <Border Style="{StaticResource CamIkon}">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="Paylas_Tapped" />
+                            </Border.GestureRecognizers>
+                            <Label Text="&#x1F4E4;" FontSize="15" HorizontalTextAlignment="Center"
+                                   VerticalTextAlignment="Center" />
+                        </Border>
+
+                        <!-- Şık kaydet onay düğmesi (aksan cam) -->
+                        <Border Style="{StaticResource CamHap}" BackgroundColor="#CC0091FF" Padding="11,6">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="Kaydet_Tapped" />
+                            </Border.GestureRecognizers>
+                            <Label x:Name="KaydetYazi" Text="✓ Kaydet" FontSize="13"
+                                   FontAttributes="Bold" TextColor="White" MaxLines="1"
+                                   VerticalTextAlignment="Center" />
+                        </Border>
+                    </HorizontalStackLayout>
+                </Grid>
+            </Border>
+            <!-- ==== Notlar ana ekranı: arama, yatay renkli cam klasörler, not kartları ==== -->
+            <Grid x:Name="ListeAlani" Grid.Row="1" RowDefinitions="Auto,Auto,*" RowSpacing="10" Padding="16,6,16,0">
+
+                <Border Style="{StaticResource Cam}" Padding="14,4">
+                    <Entry x:Name="AramaKutusu" TextColor="White" PlaceholderColor="#A0FFFFFF"
+                           BackgroundColor="Transparent" />
+                </Border>
+
+                <!-- Yatay renkli cam klasör çubuğu (Samsung Notes tarzı) -->
+                <ScrollView Grid.Row="1" Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
+                    <HorizontalStackLayout x:Name="KlasorCubugu" Spacing="8" Padding="0,2" />
+                </ScrollView>
+
+                <CollectionView x:Name="NotlarListesi" Grid.Row="2" SelectionMode="None"
+                                EmptyView="Henüz not yok">
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource Cam}" Margin="0,0,0,12"
+                                    BackgroundColor="{Binding KartRengi}" StrokeShape="{Binding Sekil}">
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Tapped="Not_Dokunuldu" />
+                                    <LongPressGestureRecognizer LongPressed="Not_BasiliTutuldu" />
+                                </Border.GestureRecognizers>
+                                <VerticalStackLayout Spacing="6">
+                                    <Label Text="{Binding GorunenBaslik}" FontAttributes="Bold"
+                                           FontSize="{DynamicResource BaslikBoyu}"
+                                           TextColor="{DynamicResource YaziRengi}" FontFamily="{Binding Aile}" />
+                                    <Image Source="{Binding IlkFoto}" IsVisible="{Binding FotoVar}"
+                                           HeightRequest="120" Aspect="AspectFill" />
+                                    <Label Text="{Binding Onizleme}" FontSize="{DynamicResource IcerikBoyu}" FontAttributes="{Binding Biymetni}"
+                                           TextColor="{DynamicResource YaziRengi}" FontFamily="{Binding Aile}" />
+                                    <Label Text="{Binding AltYazi}" FontSize="11" Opacity="0.6"
+                                           TextColor="{DynamicResource YaziRengi}" />
+                                </VerticalStackLayout>
+                            </Border>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+            </Grid>
+
+            <!-- ==== Editör: iki ayrı tam ekran mod (Metin Notu / Çizim Stüdyosu) ==== -->
+            <Grid x:Name="EditorPaneli" Grid.Row="1" IsVisible="False" Padding="0">
+
+                <!-- Eski araç çubuğu: tüm işlevleri iki mod arayüzü devraldı -->
+                <FlexLayout x:Name="AracCubugu" Wrap="Wrap" IsVisible="False" HeightRequest="0" />
+
+                <!-- ==== 1) METİN NOTU MODU (Canva tarzı): kenardan kenara ferah yazı alanı ==== -->
+                <Grid x:Name="MetinModuAlani" RowDefinitions="Auto,*" Padding="22,4,22,0">
+                    <!-- Seçilen kâğıt (renk + çizgi/kare şablonu) tam ekran arka plan;
+                         negatif marginler kapsayıcının paddingini iptal eder, tüm editörü kaplar -->
+                    <GraphicsView x:Name="MetinKagitArka" Grid.Row="0" Grid.RowSpan="2"
+                                  Margin="-22,-4,-22,0"
+                                  HorizontalOptions="Fill" VerticalOptions="Fill" InputTransparent="True" />
+                    <Entry x:Name="BaslikEntry" Grid.Row="0" Placeholder="Not başlığı..."
+                           PlaceholderColor="#80FFFFFF" TextColor="{DynamicResource YaziRengi}"
+                           FontFamily="{DynamicResource YaziTipi}" FontSize="26" FontAttributes="Bold"
+                           BackgroundColor="Transparent" />
+
+                    <Grid Grid.Row="1">
+                        <ScrollView x:Name="MetinAlani" Margin="0,6,0,92">
+                            <VerticalStackLayout Spacing="8">
+                                <Editor x:Name="IcerikEditor" Placeholder="Buraya notunu yaz..."
+                                        PlaceholderColor="#80FFFFFF" AutoSize="TextChanges"
+                                        MinimumHeightRequest="320" BackgroundColor="Transparent"
+                                        TextColor="{DynamicResource YaziRengi}"
+                                        FontFamily="{DynamicResource YaziTipi}"
+                                        FontSize="{DynamicResource IcerikBoyu}" />
+                                <VerticalStackLayout x:Name="MaddeListesi" Spacing="4" />
+                                <VerticalStackLayout x:Name="FotoListesi" Spacing="8" />
+                            </VerticalStackLayout>
+                        </ScrollView>
+
+                        <!-- En alta sabit küme: kelime sayacı + ince Liquid Glass biçimlendirme barı;
+                             yazı alanı üstte kesintisizce açılır -->
+                        <VerticalStackLayout VerticalOptions="End" Margin="12,0,12,14" Spacing="4">
+                        <Label x:Name="SayacYazi" FontSize="11" Opacity="0.6" TextColor="White"
+                               HorizontalOptions="Center" />
+                        <Border x:Name="BicimCubugu" Style="{StaticResource Cam}" Padding="6,4"
+                                VerticalOptions="End">
+                            <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
+                                <HorizontalStackLayout Spacing="4" HorizontalOptions="Start"
+                                                       VerticalOptions="Center" HeightRequest="36">
+                                    <Border x:Name="Kalindugmesi" Style="{StaticResource CamHap}" Padding="10,5"
+                                            VerticalOptions="Center" HeightRequest="36">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="BicimKalin_Tapped" />
+                                        </Border.GestureRecognizers>
+                                        <Label x:Name="KalinYazi" Text="B" FontSize="14" FontAttributes="Bold"
+                                               TextColor="{DynamicResource YaziRengi}" VerticalTextAlignment="Center" />
+                                    </Border>
+
+                                    <Border x:Name="Italikdugmesi" Style="{StaticResource CamHap}" Padding="10,5"
+                                            VerticalOptions="Center" HeightRequest="36">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="BicimItalik_Tapped" />
+                                        </Border.GestureRecognizers>
+                                        <Label x:Name="ItalikYazi" Text="I" FontSize="14" FontAttributes="Italic"
+                                               TextColor="{DynamicResource YaziRengi}" VerticalTextAlignment="Center" />
+                                    </Border>
+
+                                    <Border Style="{StaticResource CamHap}" Padding="9,5"
+                                            VerticalOptions="Center" HeightRequest="36">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="ModListe_Tapped" />
+                                        </Border.GestureRecognizers>
+                                        <Label x:Name="ListeYazi" Text="&#x2611; Liste" FontSize="12" FontAttributes="Bold"
+                                               TextColor="{DynamicResource YaziRengi}"
+                                               FontFamily="{DynamicResource YaziTipi}" VerticalTextAlignment="Center" />
+                                    </Border>
+
+                                    <Border Style="{StaticResource CamHap}" Padding="9,5"
+                                            VerticalOptions="Center" HeightRequest="36">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="ModResim_Tapped" />
+                                        </Border.GestureRecognizers>
+                                        <Label x:Name="BicimResimYazi" Text="&#x1F5BC; Resim" FontSize="12" FontAttributes="Bold"
+                                               TextColor="{DynamicResource YaziRengi}"
+                                               FontFamily="{DynamicResource YaziTipi}" VerticalTextAlignment="Center" />
+                                    </Border>
+
+                                    <Border x:Name="StilDugmesi" Style="{StaticResource CamHap}" Padding="9,5"
+                                            VerticalOptions="Center" HeightRequest="36">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="ModStil_Tapped" />
+                                        </Border.GestureRecognizers>
+                                        <Label x:Name="StilYazi" Text="&#x1F3A8; Kağıt" FontSize="12" FontAttributes="Bold"
+                                               TextColor="{DynamicResource YaziRengi}"
+                                               FontFamily="{DynamicResource YaziTipi}" VerticalTextAlignment="Center" />
+                                    </Border>
+                                </HorizontalStackLayout>
+                            </ScrollView>
+                        </Border>
+                        </VerticalStackLayout>
+                    </Grid>
+                </Grid>
+                <!-- ==== 2) ÇİZİM STÜDYOSU MODU (ibisPaint X tarzı) ==== -->
+                <Grid x:Name="CizimStudyoAlani" IsVisible="False" RowDefinitions="Auto,*,Auto" RowSpacing="0" Padding="0">
+
+                    <!-- Üstte yuvarlak Liquid Glass butonlar: Geri Al, İleri Al, Resim Ekle (Kaydet en üst barda) -->
+                    <HorizontalStackLayout Grid.Row="0" Spacing="8" Margin="16,6,16,4">
+                        <Border x:Name="GeriAlDugmesi" Style="{StaticResource CamYuvarlak}">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="GeriAl_Tapped" />
+                            </Border.GestureRecognizers>
+                            <Label x:Name="GeriAlYazi" Text="↶ Geri Al" FontSize="13" FontAttributes="Bold"
+                                   TextColor="{DynamicResource YaziRengi}" FontFamily="{DynamicResource YaziTipi}"
+                                   VerticalTextAlignment="Center" />
+                        </Border>
+
+                        <Border x:Name="IleriAlDugmesi" Style="{StaticResource CamYuvarlak}">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="IleriAl_Tapped" />
+                            </Border.GestureRecognizers>
+                            <Label x:Name="IleriAlYazi" Text="↷ İleri Al" FontSize="13" FontAttributes="Bold"
+                                   TextColor="{DynamicResource YaziRengi}" FontFamily="{DynamicResource YaziTipi}"
+                                   VerticalTextAlignment="Center" />
+                        </Border>
+
+                        <Border x:Name="StResimDugmesi" Style="{StaticResource CamYuvarlak}">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="ModResim_Tapped" />
+                            </Border.GestureRecognizers>
+                            <Label x:Name="StResimYazi" Text="&#x1F5BC; Resim" FontSize="13" FontAttributes="Bold"
+                                   TextColor="{DynamicResource YaziRengi}" FontFamily="{DynamicResource YaziTipi}"
+                                   VerticalTextAlignment="Center" />
+                        </Border>
+
+                        <!-- Metin Notu moduna geri dönüş -->
+                        <Border x:Name="MetinModuDugmesi" Style="{StaticResource CamYuvarlak}">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="ModMetin_Tapped" />
+                            </Border.GestureRecognizers>
+                            <Label x:Name="MetinModuYazi" Text="Aa Metin" FontSize="13" FontAttributes="Bold"
+                                   TextColor="{DynamicResource YaziRengi}" FontFamily="{DynamicResource YaziTipi}"
+                                   VerticalTextAlignment="Center" />
+                        </Border>
+                    </HorizontalStackLayout>
+                    <!-- Ortada kenar boşluğu olmayan tam ekran beyaz çizim tuvali -->
+                    <Grid x:Name="CizimAlani" Grid.Row="1" HorizontalOptions="Fill" VerticalOptions="Fill" Margin="0" Padding="0">
+                        <Grid HorizontalOptions="Fill" VerticalOptions="Fill">
+                            <GraphicsView x:Name="CizimTuvali" HorizontalOptions="Fill" VerticalOptions="Fill" />
+                            <Label x:Name="KagitYazisi" InputTransparent="True" LineBreakMode="WordWrap"
+                                   HorizontalOptions="Fill" VerticalOptions="Fill" />
+                        </Grid>
+                        <Border x:Name="KlavyeAlani" IsVisible="False" StrokeThickness="0"
+                                StrokeShape="RoundRectangle 18" Padding="10">
+                            <Editor x:Name="YaziKutusu" BackgroundColor="Transparent" />
+                        </Border>
+                    </Grid>
+
+                    <!-- En altta ibisPaint X düzeninde iki satırlık şeffaf Liquid Glass kontrol alanı -->
+                    <Border x:Name="StudyoKontrolAlani" Grid.Row="2" Style="{StaticResource Cam}"
+                            Padding="10,6" Margin="10,0,10,6">
+                      <Grid>
+                        <Grid x:Name="StudyoIcerik" RowDefinitions="Auto,Auto" RowSpacing="6">
+                            <!-- Üst satır: Fırça Kalınlığı ve Opaklık kaydırıcıları -->
+                            <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,*" ColumnSpacing="8">
+                                <Label x:Name="KalinlikYazi" Grid.Column="0" Text="Kalınlık" FontSize="11"
+                                       Opacity="0.75" TextColor="{DynamicResource YaziRengi}"
+                                       FontFamily="{DynamicResource YaziTipi}" VerticalTextAlignment="Center" />
+                                <Slider Grid.Column="1" x:Name="KalinlikKaydirici" Minimum="0" Maximum="3" Value="1" />
+                                <Label x:Name="OpaklikYazi" Grid.Column="2" Text="Opaklık" FontSize="11"
+                                       Opacity="0.75" TextColor="{DynamicResource YaziRengi}"
+                                       FontFamily="{DynamicResource YaziTipi}" VerticalTextAlignment="Center" />
+                                <Slider Grid.Column="3" x:Name="OpaklikKaydirici" Minimum="0.1" Maximum="1" Value="1" />
+                            </Grid>
+                            <!-- Alt satır: Fırça/Silgi, Fırça Tipi, Renk, Sayfa/Katman, Paneli Gizle -->
+                            <ScrollView Grid.Row="1" Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
+                                <HorizontalStackLayout Spacing="6">
+                                    <Border x:Name="FirtSilgiDugmesi" Style="{StaticResource CamHap}">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="StSilgi_Tapped" />
+                                        </Border.GestureRecognizers>
+                                        <Label x:Name="FirtSilgiYazi" Text="🖌 Fırça" FontSize="12" FontAttributes="Bold"
+                                               TextColor="{DynamicResource YaziRengi}" FontFamily="{DynamicResource YaziTipi}"
+                                               VerticalTextAlignment="Center" />
+                                    </Border>
+
+                                    <Border x:Name="FirtTipiDugmesi" Style="{StaticResource CamHap}">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="StFirtTipi_Tapped" />
+                                        </Border.GestureRecognizers>
+                                        <Label x:Name="FirtTipiYazi" Text="✒️ Kalem" FontSize="12" FontAttributes="Bold"
+                                               TextColor="{DynamicResource YaziRengi}" FontFamily="{DynamicResource YaziTipi}"
+                                               VerticalTextAlignment="Center" />
+                                    </Border>
+
+                                    <Border x:Name="RenkKutusu" Style="{StaticResource CamHap}" BackgroundColor="#FF111111">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="StRenk_Tapped" />
+                                        </Border.GestureRecognizers>
+                                        <Label x:Name="RenkYazi" Text="🎨 Renk" FontSize="12" FontAttributes="Bold" TextColor="White"
+                                               FontFamily="{DynamicResource YaziTipi}" VerticalTextAlignment="Center" />
+                                    </Border>
+
+                                    <Border x:Name="KatmanDugmesi" Style="{StaticResource CamHap}">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="StSayfa_Tapped" />
+                                            <LongPressGestureRecognizer LongPressed="StSayfaGeri_Tapped" />
+                                        </Border.GestureRecognizers>
+                                        <Label x:Name="KatmanYazi" Text="Sayfa 1/1" FontSize="12" FontAttributes="Bold"
+                                               TextColor="{DynamicResource YaziRengi}" FontFamily="{DynamicResource YaziTipi}"
+                                               VerticalTextAlignment="Center" />
+                                    </Border>
+
+                                    <Border x:Name="PanelGizleDugmesi" Style="{StaticResource CamHap}">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="StPanelGizle_Tapped" />
+                                        </Border.GestureRecognizers>
+                                        <Label x:Name="PanelGizleYazi" Text="↓" FontSize="14" FontAttributes="Bold"
+                                               TextColor="{DynamicResource YaziRengi}" FontFamily="{DynamicResource YaziTipi}"
+                                               VerticalTextAlignment="Center" />
+                                    </Border>
+
+                                    <Border x:Name="KlavyeDugmesi" Style="{StaticResource CamHap}" Opacity="0.5">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="StKlavye_Tapped" />
+                                        </Border.GestureRecognizers>
+                                        <Label Text="⌨" FontSize="12" FontAttributes="Bold"
+                                               TextColor="{DynamicResource YaziRengi}" FontFamily="{DynamicResource YaziTipi}"
+                                               VerticalTextAlignment="Center" />
+                                    </Border>
+                                </HorizontalStackLayout>
+                            </ScrollView>
+                        </Grid>
+                        <!-- Panel gizliyken görünen tek dokunuşluk geri açma hapı -->
+                        <Border x:Name="PanelGosterDugmesi" Style="{StaticResource CamHap}" IsVisible="False"
+                                HorizontalOptions="Center" VerticalOptions="End">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="StPanelGoster_Tapped" />
+                            </Border.GestureRecognizers>
+                            <Label x:Name="PanelGosterYazi" Text="↑ Göster" FontSize="12" FontAttributes="Bold"
+                                   TextColor="{DynamicResource YaziRengi}" FontFamily="{DynamicResource YaziTipi}"
+                                   VerticalTextAlignment="Center" />
+                        </Border>
+                      </Grid>
+                    </Border>
+                </Grid>
+            </Grid>
+            <!-- ==== Ayarlar ==== -->
+            <ScrollView x:Name="AyarPaneli" Grid.Row="1" IsVisible="False">
+                <VerticalStackLayout x:Name="AyarListesi" Spacing="8" />
+            </ScrollView>
+
+
+
+            <local:CamNav x:Name="Nav" Grid.Row="2" HeightRequest="104" Margin="-8,0" />
+        </Grid>
+
+        <local:CamMenu x:Name="Menu" IsVisible="False" />
+    </Grid>
+</ContentPage>
